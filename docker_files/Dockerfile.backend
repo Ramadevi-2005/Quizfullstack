@@ -1,0 +1,26 @@
+# ---------- Build stage ----------
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
+WORKDIR /app
+
+# Copy pom.xml first and download dependencies (better caching)
+COPY pom.xml .
+COPY src ./src
+
+# Build the Spring Boot JAR (skip tests for faster build)
+RUN mvn clean package -DskipTests
+
+# ---------- Run stage ----------
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# Copy the JAR from the builder stage
+COPY --from=builder /app/target/*.jar app.jar
+
+# Expose backend port (use the same port as in your app.properties or docker-compose)
+EXPOSE 8081
+
+# Optional JVM options
+ENV JAVA_OPTS=""
+
+# Run Spring Boot app
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
