@@ -1,48 +1,53 @@
 version: "3.8"
 
 services:
-  db:
+  quiz-db:
     image: mysql:8.0
     container_name: quiz-db
     restart: always
     environment:
       MYSQL_DATABASE: quizdb
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: "Ramadevi@2005"
     ports:
       - "3308:3306"
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pRamadevi@2005"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
     networks:
       - quiz-net
 
-  backend:
+  quiz-backend:
     build:
-      context: ./quiz_backend
-      dockerfile: ../docker_files/Dockerfile.backend
+      context: ..
+      dockerfile: docker_files/Dockerfile.backend
     container_name: quiz-backend
     restart: always
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/quizdb
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
     depends_on:
-      - db
+      quiz-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://quiz-db:3306/quizdb
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: "Ramadevi@2005"
     ports:
-      - "8080:8080"
+      - "8081:8081"
     networks:
       - quiz-net
 
-  frontend:
+  quiz-frontend:
     build:
-      context: ./quiz_frontend
-      dockerfile: ../docker_files/Dockerfile.frontend
+      context: ..
+      dockerfile: docker_files/Dockerfile.frontend
     container_name: quiz-frontend
     restart: always
-    ports:
-      - "9090:80"
     depends_on:
-      - backend
+      - quiz-backend
+    ports:
+      - "80:80"
     networks:
       - quiz-net
 
